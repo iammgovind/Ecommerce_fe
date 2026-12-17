@@ -138,26 +138,31 @@ export function MemoryPage() {
           ) : (
             <>
               <div className="overflow-x-auto rounded-md border">
-                <Table>
+                <Table className="min-w-[960px] table-fixed">
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Lesson</TableHead>
-                      <TableHead>Run</TableHead>
-                      <TableHead>Root cause</TableHead>
-                      <TableHead>Signals</TableHead>
-                      <TableHead>What fixed it</TableHead>
-                      <TableHead>Approved by</TableHead>
-                      <TableHead className="text-right">Created</TableHead>
+                      <TableHead className="w-[20%]">Lesson</TableHead>
+                      <TableHead className="w-[9%]">Run</TableHead>
+                      <TableHead className="w-[19%]">Root cause</TableHead>
+                      <TableHead className="w-[17%]">Signals</TableHead>
+                      <TableHead className="w-[15%]">What fixed it</TableHead>
+                      <TableHead className="w-[10%]">Approved by</TableHead>
+                      <TableHead className="w-[10%] text-right">Created</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {lessons.data?.items.map((lesson) => (
                       <TableRow key={lesson.lesson_id}>
-                        <TableCell className="max-w-56">
+                        <TableCell className="align-top whitespace-normal">
                           <div className="font-mono text-xs">{lesson.lesson_id}</div>
-                          <div className="text-sm font-medium">{lesson.title}</div>
+                          <div
+                            className="line-clamp-3 text-sm font-medium break-words"
+                            title={lesson.title}
+                          >
+                            {lesson.title}
+                          </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="align-top whitespace-nowrap">
                           <Link
                             to={`/incidents/${lesson.run_id}`}
                             className="text-primary font-mono text-xs hover:underline"
@@ -165,36 +170,47 @@ export function MemoryPage() {
                             {lesson.run_id}
                           </Link>
                         </TableCell>
-                        <TableCell className="max-w-48">
+                        <TableCell className="align-top whitespace-normal">
                           <Badge variant="info" className="mb-1">
                             {lesson.root_cause_id}
                           </Badge>
-                          <span className="text-muted-foreground block truncate text-xs" title={lesson.root_cause}>
+                          <span
+                            className="text-muted-foreground line-clamp-3 block text-xs break-words"
+                            title={lesson.root_cause}
+                          >
                             {lesson.root_cause}
                           </span>
                         </TableCell>
-                        <TableCell className="max-w-48">
-                          <span className="flex flex-wrap gap-1">
+                        <TableCell className="align-top whitespace-normal">
+                          <div className="flex min-w-0 flex-col gap-1">
                             {lesson.signals.map((signal) => (
-                              <Badge
+                              <span
                                 key={signal}
-                                variant="outline"
-                                className="text-[10px]"
+                                className="border-border text-muted-foreground block truncate rounded-sm border px-1.5 py-0.5 text-[10px]"
+                                title={signal}
                               >
                                 {signal}
-                              </Badge>
+                              </span>
                             ))}
-                          </span>
+                          </div>
                         </TableCell>
-                        <TableCell className="max-w-72">
-                          <span className="block truncate text-xs" title={lesson.what_fixed}>
+                        <TableCell className="align-top whitespace-normal">
+                          <span
+                            className="line-clamp-4 block text-xs break-words"
+                            title={lesson.what_fixed}
+                          >
                             {lesson.what_fixed}
                           </span>
                         </TableCell>
-                        <TableCell className="text-xs">
-                          {lesson.approved_by ?? "—"}
+                        <TableCell className="align-top whitespace-normal">
+                          <span
+                            className="block truncate text-xs"
+                            title={lesson.approved_by ?? undefined}
+                          >
+                            {lesson.approved_by ?? "—"}
+                          </span>
                         </TableCell>
-                        <TableCell className="text-muted-foreground text-right text-xs tabular-nums whitespace-nowrap">
+                        <TableCell className="text-muted-foreground align-top text-right text-xs tabular-nums whitespace-nowrap">
                           {fmtDateTime(lesson.created_at)}
                         </TableCell>
                       </TableRow>

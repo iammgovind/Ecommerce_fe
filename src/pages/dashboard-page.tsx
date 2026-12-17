@@ -155,7 +155,7 @@ export function DashboardPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="border-primary/20 from-accent/50 via-card to-card bg-gradient-to-br lg:col-span-2">
           <CardHeader>
             <CardTitle>Traffic</CardTitle>
             <CardDescription>
@@ -203,14 +203,14 @@ export function DashboardPage() {
                   <Bar
                     dataKey="orders_created"
                     name="Orders created"
-                    fill="var(--chart-1)"
+                    fill="var(--glow)"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={28}
                   />
                   <Bar
                     dataKey="payments_captured"
                     name="Payments captured"
-                    fill="var(--chart-2)"
+                    fill="var(--glow-light)"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={28}
                   />
@@ -218,7 +218,7 @@ export function DashboardPage() {
                     dataKey="events_dead_lettered"
                     name="Dead-lettered"
                     type="monotone"
-                    stroke="var(--destructive)"
+                    stroke="var(--glow-bright)"
                     strokeWidth={2}
                     dot={false}
                   />

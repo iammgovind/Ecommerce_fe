@@ -66,14 +66,14 @@ function StatCard({
   sub?: ReactNode;
 }) {
   return (
-    <Card>
+    <Card className="border-primary/20 from-accent/80 via-card to-card bg-gradient-to-br shadow-[0_12px_32px_-18px_var(--glow)]">
       <CardContent className="flex items-start gap-3 p-4">
-        <div className="bg-primary/10 text-primary rounded-md p-2">
+        <div className="bg-primary/15 text-primary flex size-8 shrink-0 items-center justify-center rounded-md">
           <Icon className="size-4" />
         </div>
         <div className="min-w-0">
-          <p className="text-muted-foreground text-xs">{label}</p>
-          <p className="text-lg font-semibold tabular-nums">{value}</p>
+          <p className="text-accent-foreground/80 text-xs">{label}</p>
+          <p className="text-primary text-lg font-semibold tabular-nums">{value}</p>
           {sub ? <p className="text-muted-foreground text-[11px]">{sub}</p> : null}
         </div>
       </CardContent>

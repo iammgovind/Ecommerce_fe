@@ -9,11 +9,9 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Moon,
   Search,
   ShieldCheck,
   Siren,
-  Sun,
   Wrench,
   X,
   Zap,
@@ -29,7 +27,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useTheme } from "@/components/app/theme-provider";
 import { ErrorBoundary } from "@/components/shared/error-boundary";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -78,7 +75,6 @@ const ROLE_VARIANT: Record<Role, "default" | "info" | "secondary"> = {
 
 export function AppShell() {
   const { user, logout, hasRole } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,7 +103,7 @@ export function AppShell() {
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-14 shrink-0 items-center gap-2.5 border-b px-4">
-        <div className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
+        <div className="surface-glow text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
           <Zap className="size-4" />
         </div>
         <div className="flex min-w-0 flex-col leading-tight">
@@ -144,10 +140,10 @@ export function AppShell() {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+                      "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-all duration-150",
                       isActive
-                        ? "bg-accent text-accent-foreground"
-                        : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                        ? "bg-accent text-accent-foreground shadow-sm ring-1 ring-primary/20"
+                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground hover:translate-x-0.5"
                     )
                   }
                 >
@@ -175,7 +171,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-svh">
       {/* Desktop sidebar */}
-      <aside className="bg-sidebar text-sidebar-foreground fixed inset-y-0 left-0 z-40 hidden w-64 border-r lg:block">
+      <aside className="bg-sidebar/85 text-sidebar-foreground fixed inset-y-0 left-0 z-40 hidden w-64 border-r backdrop-blur-xl lg:block">
         {sidebar}
       </aside>
 
@@ -193,7 +189,7 @@ export function AppShell() {
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="bg-background/80 sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur">
+        <header className="bg-background/60 sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur-xl">
           <Button
             variant="ghost"
             size="icon"
@@ -213,19 +209,10 @@ export function AppShell() {
           </div>
 
           <div className="ml-auto flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-            >
-              {theme === "dark" ? <Sun /> : <Moon />}
-            </Button>
-
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="gap-2 px-2">
-                  <span className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-full text-xs font-semibold">
+                  <span className="bg-primary/20 text-primary ring-primary/30 flex size-7 items-center justify-center rounded-full text-xs font-semibold ring-1">
                     {initials}
                   </span>
                   <span className="hidden max-w-40 truncate text-sm font-medium sm:block">
@@ -261,7 +248,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6 animate-fade-up">
           <ErrorBoundary key={location.pathname}>
             <Outlet />
           </ErrorBoundary>

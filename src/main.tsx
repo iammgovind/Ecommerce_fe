@@ -25,7 +25,12 @@ createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <BrowserRouter>
             <App />
-            <Toaster position="top-right" richColors closeButton />
+            <Toaster
+              position="top-right"
+              theme="light"
+              richColors
+              closeButton
+            />
           </BrowserRouter>
         </AuthProvider>
       </QueryClientProvider>

@@ -16,7 +16,7 @@ export function Pagination({
   const page = Math.floor(offset / limit) + 1;
   const pages = Math.max(1, Math.ceil(total / limit));
   return (
-    <div className="text-muted-foreground flex items-center justify-between gap-2 text-sm">
+    <div className="text-muted-foreground flex items-center justify-between gap-2 text-sm border-t border-border/50 pt-3">
       <span>
         {total > 0 ? (
           <>
@@ -38,7 +38,7 @@ export function Pagination({
         >
           <ChevronLeftIcon />
         </Button>
-        <span className="min-w-16 text-center tabular-nums">
+        <span className="min-w-16 text-center tabular-nums text-xs font-medium">
           {page} / {pages}
         </span>
         <Button
