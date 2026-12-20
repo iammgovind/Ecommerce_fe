@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpen, Brain, ChartColumn, FileText,
   LayoutDashboard, LogOut, Menu, Search, ShieldCheck, Siren,
@@ -10,7 +9,6 @@ import { ErrorBoundary } from "@/components/shared/error-boundary";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/api/types";
-import * as runsApi from "@/api/runs";
 
 interface NavItem {
   to: string;
@@ -65,15 +63,7 @@ export function AppShell() {
     navigate("/login", { replace: true });
   };
 
-  const pendingApprovals = useQuery({
-    queryKey: ["runs", "WAITING_APPROVAL"],
-    queryFn: () => runsApi.listRuns({ status: "WAITING_APPROVAL", limit: 10 }),
-    refetchInterval: 10_000,
-  });
-
-  const pendingRuns = pendingApprovals.data?.items ?? [];
-
-  const initials =
+const initials =
     (user?.full_name ?? user?.email ?? "?")
       .split(/\s+/)
       .filter(Boolean)
@@ -269,33 +259,7 @@ export function AppShell() {
           </button>
         </header>
 
-        {/* ── Approval banner ── */}
-        {pendingRuns.length > 0 && (
-          <div
-            className="shrink-0 flex items-center gap-2 px-4 py-1.5"
-            style={{ background: "rgba(124,58,237,0.08)", borderBottom: "1px solid rgba(124,58,237,0.15)" }}
-          >
-            <span className="relative flex size-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-purple-500 opacity-75" />
-              <span className="relative inline-flex size-1.5 rounded-full bg-purple-500" />
-            </span>
-            <span className="text-[11px] font-medium text-purple-700">
-              {pendingRuns.length} awaiting approval
-            </span>
-            <div className="flex items-center gap-1.5 ml-1">
-              {pendingRuns.map((run) => (
-                <Link
-                  key={run.run_id}
-                  to={`/incidents/${run.run_id}`}
-                  className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-purple-600 hover:text-purple-800 transition-colors"
-                  style={{ background: "rgba(124,58,237,0.1)", border: "1px solid rgba(124,58,237,0.2)" }}
-                >
-                  {run.run_id}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
+
 
         <main className="w-full flex-1 min-h-0 animate-fade-up">
           <ErrorBoundary key={location.pathname}>

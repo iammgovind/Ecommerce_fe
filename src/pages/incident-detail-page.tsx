@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -55,7 +55,7 @@ import { RunStatusBadge } from "@/components/shared/run-status-badge";
 import { errorMessage } from "@/api/client";
 import * as runsApi from "@/api/runs";
 import { watchRun } from "@/api/sse";
-import type { RunEvent, RunStatus } from "@/api/types";
+import type { RunStatus } from "@/api/types";
 import { fmtDateTime } from "@/lib/format";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -214,7 +214,6 @@ export function IncidentDetailPage() {
   const { user, hasRole } = useAuth();
 
   const [liveStatus, setLiveStatus] = useState<RunStatus | null>(null);
-  const [liveEvents, setLiveEvents] = useState<RunEvent[]>([]);
   const [tab, setTab] = useState("timeline");
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [successPopup, setSuccessPopup] = useState<"executed" | "finalized" | null>(null);
@@ -276,7 +275,6 @@ export function IncidentDetailPage() {
   });
 
   useEffect(() => {
-    setLiveEvents([]);
     setLiveStatus(null);
   }, [runId]);
 
@@ -287,7 +285,7 @@ export function IncidentDetailPage() {
     watchRun(
       runId,
       (event) =>
-        setLiveEvents((prev) =>
+        queryClient.setQueryData<RunEvent[]>(["run-events", runId], (prev = []) =>
           prev.some((item) => item.id === event.id) ? prev : [...prev, event]
         ),
       (status) => {
@@ -323,13 +321,7 @@ export function IncidentDetailPage() {
   const isLive = status !== null && LIVE_STATUSES.includes(status);
   const run = runQuery.data;
 
-  const events = useMemo(() => {
-    const base = eventsQuery.data ?? [];
-    return [
-      ...base,
-      ...liveEvents.filter((item) => !base.some((existing) => existing.id === item.id)),
-    ];
-  }, [eventsQuery.data, liveEvents]);
+  const events = eventsQuery.data ?? [];
 
   const canAct = hasRole("OPERATOR", "ADMIN");
   const startedByMe = !!user && run?.started_by === user.email;
@@ -634,7 +626,6 @@ export function IncidentDetailPage() {
               size="sm"
               onClick={() => {
                 queryClient.invalidateQueries({ queryKey: ["run-events", runId] });
-                setLiveEvents([]);
               }}
             >
               <RefreshCw />

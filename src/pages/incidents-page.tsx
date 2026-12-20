@@ -177,6 +177,8 @@ export function IncidentsPage() {
   const [alert, setAlert] = useState("");
   const [statusFilter, setStatusFilter] = useState<RunStatus | "ALL">("ALL");
   const [offset, setOffset] = useState(0);
+  const [investigating, setInvestigating] = useState(false);
+  const [activeTab, setActiveTab] = useState<"all" | "approval">("all");
 
   const runs = useQuery({
     queryKey: ["runs", statusFilter, offset],
@@ -189,13 +191,20 @@ export function IncidentsPage() {
     placeholderData: keepPreviousData,
   });
 
+  const awaitingQuery = useQuery({
+    queryKey: ["runs-awaiting-approval"],
+    queryFn: () => runsApi.listRuns({ status: "WAITING_APPROVAL", limit: 100, offset: 0 }),
+    refetchInterval: 10_000,
+  });
+
   const startMutation = useMutation({
     mutationFn: (text: string) => runsApi.startIncident(text),
     onSuccess: (run) => {
       toast.success(`Incident started: ${run.run_id}`);
-      navigate(`/incidents/${run.run_id}`);
+      setInvestigating(true);
+      setTimeout(() => navigate(`/incidents/${run.run_id}`), 3000);
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err) => { setInvestigating(false); toast.error(errorMessage(err)); },
   });
 
   const total = runs.data?.total ?? 0;
@@ -208,29 +217,28 @@ export function IncidentsPage() {
       />
 
       <Card>
-        <CardContent className="pt-4">
-          {startMutation.isPending ? (
+        <CardContent className="pt-3 pb-3">
+          {startMutation.isPending || investigating ? (
             <InvestigationOverlay />
           ) : canStart ? (
-            <div className="space-y-3">
+            <div className="space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Siren className="size-4" />
                 Start an incident
               </div>
-              <Textarea
-                placeholder={EXAMPLE_ALERT}
-                value={alert}
-                onChange={(e) => setAlert(e.target.value)}
-                rows={3}
-              />
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-muted-foreground text-xs">
-                  The agent investigates in the background — you can watch it
-                  live.
-                </p>
+              <div className="flex items-center gap-3">
+                <Textarea
+                  placeholder={EXAMPLE_ALERT}
+                  value={alert}
+                  onChange={(e) => setAlert(e.target.value)}
+                  rows={1}
+                  className="resize-none text-sm min-h-0"
+                />
                 <Button
                   onClick={() => startMutation.mutate(alert.trim())}
                   disabled={!alert.trim() || startMutation.isPending}
+                  size="sm"
+                  className="shrink-0"
                 >
                   {startMutation.isPending ? (
                     <LoaderCircle className="animate-spin" />
@@ -250,31 +258,83 @@ export function IncidentsPage() {
         </CardContent>
       </Card>
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-muted-foreground text-sm">
-          {runs.isLoading ? "Loading…" : `${total} run${total === 1 ? "" : "s"}`}
-        </div>
-        <Select
-          value={statusFilter}
-          onValueChange={(value) => {
-            setStatusFilter(value as RunStatus | "ALL");
-            setOffset(0);
-          }}
+      <div className="flex items-center gap-2 border-b">
+        <button
+          onClick={() => setActiveTab("all")}
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "all"
+              ? "border-purple-600 text-purple-600"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
         >
-          <SelectTrigger className="w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All statuses</SelectItem>
-            {RUN_STATUSES.map((status) => (
-              <SelectItem key={status} value={status}>
-                {status.replace("_", " ")}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          All runs
+        </button>
+        <button
+          onClick={() => setActiveTab("approval")}
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "approval"
+              ? "border-purple-600 text-purple-600"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Awaiting approval
+          {(awaitingQuery.data?.total ?? 0) > 0 && (
+            <span className="rounded-full bg-purple-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              {awaitingQuery.data!.total}
+            </span>
+          )}
+        </button>
+        <div className="ml-auto flex items-center gap-2 pb-1">
+          <span className="text-muted-foreground text-xs">
+            {runs.isLoading ? "Loading…" : `${total} run${total === 1 ? "" : "s"}`}
+          </span>
+          <Select
+            value={statusFilter}
+            onValueChange={(value) => {
+              setStatusFilter(value as RunStatus | "ALL");
+              setOffset(0);
+            }}
+          >
+            <SelectTrigger className="h-7 w-40 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All statuses</SelectItem>
+              {RUN_STATUSES.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {status.replace("_", " ")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
+      {activeTab === "approval" ? (
+        <div className="rounded-md border divide-y">
+          {awaitingQuery.isLoading ? (
+            <TableSkeleton columns={1} rows={3} />
+          ) : !awaitingQuery.data?.items.length ? (
+            <EmptyState
+              icon={<Siren className="size-10" />}
+              title="No runs awaiting approval"
+              description="All clear — nothing needs your attention right now."
+            />
+          ) : (
+            awaitingQuery.data.items.map((run) => (
+              <Link
+                key={run.run_id}
+                to={`/incidents/${run.run_id}`}
+                className="flex items-center justify-between px-4 py-3 hover:bg-muted/50 transition-colors"
+              >
+                <span className="font-mono text-sm font-medium text-purple-600">{run.run_id}</span>
+                <RunStatusBadge status={run.status} />
+              </Link>
+            ))
+          )}
+        </div>
+      ) : (
+        <>
       {runs.isError ? (
         <ErrorAlert title="Could not load incidents" error={runs.error} />
       ) : runs.isLoading && !runs.data ? (
@@ -349,6 +409,8 @@ export function IncidentsPage() {
         offset={offset}
         onChange={setOffset}
       />
+        </>
+      )}
     </div>
   );
 }
