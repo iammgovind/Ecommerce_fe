@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Activity, CircleDollarSign, Rocket, ScrollText,
-  ShoppingCart, ExternalLink, RefreshCw,
+  ShoppingCart, ExternalLink, RefreshCw, AlertTriangle,
   CheckCircle2, Sparkles, Zap, Heart,
 } from "lucide-react";
 import {
