@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -12,6 +12,10 @@ import {
   ThumbsDown,
   ThumbsUp,
   User,
+  Zap,
+  ShieldCheck,
+  FileText,
+  CheckCircle2,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -57,6 +61,147 @@ import { useAuth } from "@/hooks/use-auth";
 
 type DialogKind = "approve" | "reject" | "edit" | "execute" | "finalize" | null;
 
+const EXECUTE_STEPS = [
+  { icon: Zap,          label: "Dispatching recovery actions" },
+  { icon: ShieldCheck,  label: "Verifying batch results" },
+  { icon: CheckCircle2, label: "Confirming execution" },
+];
+
+const FINALIZE_STEPS = [
+  { icon: FileText,     label: "Compiling incident data" },
+  { icon: ShieldCheck,  label: "Validating outcomes" },
+  { icon: CheckCircle2, label: "Saving to memory" },
+];
+
+function StageOverlay({
+  title,
+  subtitle,
+  steps,
+  startedAt,
+}: {
+  title: string;
+  subtitle: string;
+  steps: { icon: React.ElementType; label: string }[];
+  startedAt?: string;
+}) {
+  const stepDuration = 1800; // ms per step
+
+  const calcStep = () => {
+    if (!startedAt) return 0;
+    const elapsed = Date.now() - new Date(startedAt).getTime();
+    return Math.min(Math.floor(elapsed / stepDuration), steps.length - 1);
+  };
+
+  const [activeStep, setActiveStep] = useState(calcStep);
+
+  useEffect(() => {
+    const id = setInterval(() =>
+      setActiveStep((p) => (p < steps.length - 1 ? p + 1 : p)), stepDuration
+    );
+    return () => clearInterval(id);
+  }, [steps.length]);
+
+  return (
+    <>
+      <style>{`
+        @keyframes stage-pulse {
+          0%, 100% { opacity: 0.6; transform: scale(0.97); }
+          50%       { opacity: 1;   transform: scale(1.03); }
+        }
+        @keyframes stage-bar {
+          0%   { background-position: 0% 50%; }
+          100% { background-position: 200% 50%; }
+        }
+      `}</style>
+      <div
+        className="relative overflow-hidden rounded-2xl p-5 space-y-4"
+        style={{
+          background: "linear-gradient(135deg, #1a0f3c 0%, #2d1060 50%, #1a0a2e 100%)",
+          border: "1px solid rgba(168,85,247,0.3)",
+          boxShadow: "0 8px 40px rgba(109,40,217,0.25)",
+        }}
+      >
+        {/* Glow orb */}
+        <div className="pointer-events-none absolute -top-8 -right-8 h-32 w-32 rounded-full opacity-30"
+          style={{ background: "radial-gradient(circle, #a855f7 0%, transparent 70%)", filter: "blur(32px)" }} />
+        <div className="absolute top-0 left-[10%] right-[10%] h-px"
+          style={{ background: "linear-gradient(90deg, transparent, rgba(168,85,247,0.5), transparent)" }} />
+
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <div className="relative flex size-9 items-center justify-center rounded-full"
+            style={{ background: "linear-gradient(135deg, #a855f7, #7c3aed)", boxShadow: "0 0 20px rgba(168,85,247,0.5)" }}>
+            <LoaderCircle className="size-4 text-white animate-spin" />
+            <span className="absolute inset-0 rounded-full animate-ping"
+              style={{ background: "rgba(168,85,247,0.25)" }} />
+          </div>
+          <div>
+            <div className="text-sm font-bold text-white">{title}</div>
+            <div className="text-[11px] text-white/50">{subtitle}</div>
+          </div>
+        </div>
+
+        {/* Steps */}
+        <div className="space-y-1.5">
+          {steps.map((step, i) => {
+            const done = i < activeStep;
+            const active = i === activeStep;
+            const Icon = step.icon;
+            return (
+              <div
+                key={i}
+                className="flex items-center gap-3 rounded-xl px-3 py-2 transition-all duration-500"
+                style={{
+                  background: active
+                    ? "linear-gradient(135deg, rgba(168,85,247,0.2), rgba(124,58,237,0.1))"
+                    : done ? "rgba(255,255,255,0.04)" : "transparent",
+                  border: active ? "1px solid rgba(168,85,247,0.3)" : "1px solid transparent",
+                  boxShadow: active ? "0 0 14px rgba(168,85,247,0.15)" : "none",
+                  opacity: i > activeStep ? 0.3 : 1,
+                }}
+              >
+                <div className="flex size-6 shrink-0 items-center justify-center rounded-full"
+                  style={{
+                    background: done ? "rgba(16,185,129,0.2)" : active ? "rgba(168,85,247,0.25)" : "rgba(255,255,255,0.05)",
+                    border: done ? "1px solid rgba(16,185,129,0.4)" : active ? "1px solid rgba(168,85,247,0.4)" : "1px solid rgba(255,255,255,0.1)",
+                  }}
+                >
+                  {done ? (
+                    <span className="text-emerald-400 text-[10px] font-bold">✓</span>
+                  ) : active ? (
+                    <LoaderCircle className="size-3 text-purple-400 animate-spin" />
+                  ) : (
+                    <Icon className="size-3 text-white/30" />
+                  )}
+                </div>
+                <span className={`text-xs font-medium ${
+                  done ? "text-emerald-400" : active ? "text-white" : "text-white/30"
+                }`}>
+                  {step.label}
+                </span>
+                {active && <span className="ml-auto text-[9px] font-bold text-purple-400 animate-pulse">● LIVE</span>}
+                {done  && <span className="ml-auto text-[9px] text-emerald-400/60">done</span>}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Progress bar */}
+        <div className="h-1 w-full rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
+          <div
+            className="h-full rounded-full transition-all duration-700"
+            style={{
+              width: `${((activeStep + 1) / steps.length) * 100}%`,
+              background: "linear-gradient(90deg, #a855f7, #7c3aed, #6d28d9)",
+              boxShadow: "0 0 8px rgba(168,85,247,0.6)",
+            }}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+
 const LIVE_STATUSES: RunStatus[] = [
   "RUNNING",
   "WAITING_APPROVAL",
@@ -72,6 +217,8 @@ export function IncidentDetailPage() {
   const [liveEvents, setLiveEvents] = useState<RunEvent[]>([]);
   const [tab, setTab] = useState("timeline");
   const [dialog, setDialog] = useState<DialogKind>(null);
+  const [successPopup, setSuccessPopup] = useState<"executed" | "finalized" | null>(null);
+  const shownPopups = useRef<Set<string>>(new Set());
   const [approveComment, setApproveComment] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [editExcludeIds, setEditExcludeIds] = useState("");
@@ -128,6 +275,11 @@ export function IncidentDetailPage() {
     retry: false,
   });
 
+  useEffect(() => {
+    setLiveEvents([]);
+    setLiveStatus(null);
+  }, [runId]);
+
   // Live stream: updates status and appends new events; invalidates artifacts.
   useEffect(() => {
     if (!runId) return;
@@ -139,7 +291,17 @@ export function IncidentDetailPage() {
           prev.some((item) => item.id === event.id) ? prev : [...prev, event]
         ),
       (status) => {
-        setLiveStatus(status);
+        setLiveStatus((prev) => {
+          if (status === "EXECUTED" && !shownPopups.current.has("executed")) {
+            shownPopups.current.add("executed");
+            setSuccessPopup("executed");
+          }
+          if (status === "COMPLETED" && !shownPopups.current.has("finalized")) {
+            shownPopups.current.add("finalized");
+            setSuccessPopup("finalized");
+          }
+          return status;
+        });
         queryClient.invalidateQueries({ queryKey: ["run", runId] });
         if (status === "WAITING_APPROVAL" || status === "APPROVED") {
           queryClient.invalidateQueries({ queryKey: ["hypotheses", runId] });
@@ -252,25 +414,57 @@ export function IncidentDetailPage() {
   });
 
   const executeMutation = useMutation({
-    mutationFn: () => runsApi.executePlan(runId),
+    mutationFn: () => {
+      setDialog(null);
+      return runsApi.executePlan(runId);
+    },
     onSuccess: () => {
       toast.success("Execution started");
-      setDialog(null);
       invalidateAll();
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
 
   const finalizeMutation = useMutation({
-    mutationFn: () => runsApi.finalizeRun(runId),
+    mutationFn: () => {
+      setDialog(null);
+      return runsApi.finalizeRun(runId);
+    },
     onSuccess: () => {
       toast.success("Report generated");
-      setDialog(null);
       setTab("report");
       invalidateAll();
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
+
+  // Inline stage overlay — driven entirely by SSE status
+  const stageOverlay =
+    (status === "EXECUTING" || executeMutation.isPending) ? (
+      <StageOverlay
+        title="Executing recovery plan…"
+        subtitle="Replaying and refunding payments in batches"
+        steps={EXECUTE_STEPS}
+        startedAt={run?.created_at}
+      />
+    ) : finalizeMutation.isPending ? (
+      <StageOverlay
+        title="Finalizing report…"
+        subtitle="Generating incident report and saving to memory"
+        steps={FINALIZE_STEPS}
+      />
+    ) : null;
+
+  if (runQuery.isLoading) {
+    return (
+      <div className="space-y-6">
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/incidents"><ArrowLeft />Back to incidents</Link>
+        </Button>
+        <Skeleton className="h-6 w-48" />
+      </div>
+    );
+  }
 
   if (runQuery.isError) {
     return (
@@ -418,6 +612,8 @@ export function IncidentDetailPage() {
         ) : null}
       </div>
 
+      {stageOverlay}
+
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
@@ -437,9 +633,7 @@ export function IncidentDetailPage() {
               variant="outline"
               size="sm"
               onClick={() => {
-                queryClient.invalidateQueries({
-                  queryKey: ["run-events", runId],
-                });
+                queryClient.invalidateQueries({ queryKey: ["run-events", runId] });
                 setLiveEvents([]);
               }}
             >
@@ -450,10 +644,7 @@ export function IncidentDetailPage() {
           {eventsQuery.isLoading ? (
             <Skeleton className="h-64 w-full" />
           ) : eventsQuery.isError ? (
-            <ErrorAlert
-              title="Could not load events"
-              error={eventsQuery.error}
-            />
+            <ErrorAlert title="Could not load events" error={eventsQuery.error} />
           ) : (
             <TimelinePanel events={events} live={!!isLive} />
           )}
@@ -776,6 +967,43 @@ export function IncidentDetailPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {/* Success popups */}
+      {(() => {
+        const configs = {
+          executed: {
+            icon: "⚡",
+            title: "Execution Completed",
+            description: "The recovery plan has been executed successfully. All batches have been processed and verified.",
+            onOk: () => { setSuccessPopup(null); setTab("execution"); },
+            label: "View Execution",
+          },
+          finalized: {
+            icon: "✅",
+            title: "Report Ready",
+            description: "The incident report has been generated and the lesson has been saved to the agent's memory.",
+            onOk: () => { setSuccessPopup(null); setTab("report"); },
+            label: "View Report",
+          },
+        };
+        const cfg = successPopup ? configs[successPopup as keyof typeof configs] : null;
+        return (
+          <Dialog open={!!successPopup} onOpenChange={(open) => { if (!open) setSuccessPopup(null); }}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <span>{cfg?.icon}</span>
+                  {cfg?.title}
+                </DialogTitle>
+                <DialogDescription>{cfg?.description}</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setSuccessPopup(null)}>Dismiss</Button>
+                <Button onClick={cfg?.onOk}>{cfg?.label}</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
     </div>
   );
 }

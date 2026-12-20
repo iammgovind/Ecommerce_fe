@@ -11,7 +11,8 @@ export type RunStatus =
   | "EXECUTED"
   | "STOPPED"
   | "COMPLETED"
-  | "FAILED";
+  | "FAILED"
+  | "REJECTED";
 export type PaymentStatus = "CAPTURED" | "FAILED" | "PENDING" | "REFUNDED";
 export type OrderStatus = "CONFIRMED" | "CANCELLED";
 export type OrderSource = "EVENT" | "RETRY_JOB" | "AGENT_RECOVERY";

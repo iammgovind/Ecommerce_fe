@@ -11,6 +11,7 @@ const STATUS_STYLE: Record<RunStatus, { variant: "default" | "secondary" | "succ
   STOPPED: { variant: "secondary" },
   COMPLETED: { variant: "success" },
   FAILED: { variant: "destructive" },
+  REJECTED: { variant: "destructive" },
 };
 
 export function RunStatusBadge({

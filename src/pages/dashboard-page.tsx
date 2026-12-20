@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Activity, CircleDollarSign, Rocket, ScrollText,
-  ShoppingCart, ExternalLink, RefreshCw, AlertTriangle,
-  CheckCircle2, Sparkles, Zap,
+  ShoppingCart, ExternalLink, RefreshCw,
+  CheckCircle2, Sparkles, Zap, Heart,
 } from "lucide-react";
 import {
   Bar, CartesianGrid, ComposedChart, Legend, Line,
@@ -16,6 +16,11 @@ import * as dataApi from "@/api/data";
 import { fmtDateTime, fmtNumber, fmtTime } from "@/lib/format";
 
 const TIME_FILTERS = ["1h", "6h", "12h", "24h"] as const;
+const HEALTH_FILTERS = [
+  { label: "1 day",   days: undefined },
+  { label: "1 week",  days: 7 },
+  { label: "1 month", days: 30 },
+] as const;
 
 const STAT_CARDS = [
   { key: "payments",    label: "PAYMENTS",    icon: CircleDollarSign, iconBg: "#ede9fe", iconColor: "#7c3aed", waveFill: "rgba(167,139,250,0.25)", trend: "+12%" },
@@ -36,8 +41,14 @@ function Wave({ fill }: { fill: string }) {
 
 export function DashboardPage() {
   const [timeFilter, setTimeFilter] = useState<string>("1h");
+  const [healthDays, setHealthDays] = useState<number | undefined>(undefined);
 
   const summary = useQuery({ queryKey: ["summary"], queryFn: dataApi.getSummary });
+  const health = useQuery({
+    queryKey: ["health-detailed", healthDays],
+    queryFn: () => dataApi.getHealthDetailed(healthDays),
+    refetchInterval: 30_000,
+  });
 
   const totals = summary.data?.totals;
   const series = summary.data?.series ?? [];
@@ -103,6 +114,53 @@ export function DashboardPage() {
             </div>
           </div>
         ))}
+      </div>
+
+      {/* ── Health card ── */}
+      <div
+        className="flex items-center gap-3 rounded-xl bg-white px-3 py-2 shrink-0 flex-wrap"
+        style={{ boxShadow: "0 2px 12px rgba(124,58,237,0.08)", border: "1px solid rgba(168,85,247,0.1)" }}
+      >
+        <div className="flex items-center gap-1.5">
+          <Heart className="size-3" style={{ color: health.data?.status === "healthy" ? "#10b981" : "#ef4444" }} />
+          <span className="text-[11px] font-bold text-gray-700">System Health</span>
+          {health.data && <span className="text-[10px] text-gray-400">· since {fmtDateTime(health.data.since)}</span>}
+          {health.data && (
+            <span className="rounded-full px-2 py-0.5 text-[9px] font-bold ml-1"
+              style={health.data.status === "healthy" ? { background: "#d1fae5", color: "#065f46" } : { background: "#fee2e2", color: "#991b1b" }}>
+              {health.data.status.toUpperCase()}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {health.data && ([
+            { label: "DB",      value: health.data.checks.database,             isText: true },
+            { label: "Failed",  value: health.data.checks.failed_payments,      isText: false },
+            { label: "DLQ",     value: health.data.checks.dead_lettered_events, isText: false },
+            { label: "Errors",  value: health.data.checks.error_logs,           isText: false },
+          ] as const).map(({ label, value, isText }) => {
+            const bad = isText ? value !== "ok" : (value as number) > 0;
+            return (
+              <span key={label} className="rounded-md px-2 py-0.5 text-[10px] font-semibold"
+                style={bad ? { background: "#fff7ed", color: "#ea580c", border: "1px solid rgba(251,146,60,0.3)" }
+                           : { background: "#f0fdf4", color: "#16a34a", border: "1px solid rgba(74,222,128,0.3)" }}>
+                {label}: {isText ? (value as string).toUpperCase() : fmtNumber(value as number)}
+              </span>
+            );
+          })}
+
+        </div>
+        <div className="flex items-center gap-0.5 rounded-full p-0.5 ml-auto" style={{ background: "#f3f0ff" }}>
+          {HEALTH_FILTERS.map(({ label, days }) => (
+            <button key={label} onClick={() => setHealthDays(days)}
+              className="rounded-full px-2 py-0.5 text-[10px] font-semibold transition-all cursor-pointer"
+              style={healthDays === days
+                ? { background: "linear-gradient(135deg, #9333ea, #7c3aed)", color: "#fff" }
+                : { color: "#6b7280" }}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ── Traffic + Latest release ── */}

@@ -126,3 +126,22 @@ export async function getSummary(): Promise<Summary> {
   const { data } = await api.get<Summary>("/summary");
   return data;
 }
+
+// ---- Health -----------------------------------------------------------------------
+
+export interface HealthDetail {
+  status: "healthy" | "unhealthy";
+  checks: {
+    database: string;
+    failed_payments: number;
+    dead_lettered_events: number;
+    error_logs: number;
+  };
+  errors: string[];
+  since: string;
+}
+
+export async function getHealthDetailed(days?: number): Promise<HealthDetail> {
+  const { data } = await api.get<HealthDetail>(`/health/detailed${days ? `?days=${days}` : ""}`);
+  return data;
+}
