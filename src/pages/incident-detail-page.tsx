@@ -205,7 +205,9 @@ function StageOverlay({
 const LIVE_STATUSES: RunStatus[] = [
   "RUNNING",
   "WAITING_APPROVAL",
+  "APPROVED",
   "EXECUTING",
+  "REJECTED",
 ];
 
 export function IncidentDetailPage() {
@@ -238,7 +240,7 @@ export function IncidentDetailPage() {
 
   // Artifacts only exist from certain stages on — skip the fetch (and 404 noise) until then.
   const currentStatus = runQuery.data?.status ?? liveStatus;
-  const hasPlanStage = !!currentStatus && currentStatus !== "RUNNING";
+  const hasPlanStage = !!currentStatus && currentStatus !== "RUNNING" && currentStatus !== "REJECTED";
   const hasExecutionStage =
     currentStatus === "EXECUTING" ||
     currentStatus === "EXECUTED" ||
@@ -301,9 +303,11 @@ export function IncidentDetailPage() {
           return status;
         });
         queryClient.invalidateQueries({ queryKey: ["run", runId] });
-        if (status === "WAITING_APPROVAL" || status === "APPROVED") {
+        queryClient.invalidateQueries({ queryKey: ["runs"] });
+        if (status === "WAITING_APPROVAL" || status === "APPROVED" || status === "REJECTED") {
           queryClient.invalidateQueries({ queryKey: ["hypotheses", runId] });
           queryClient.invalidateQueries({ queryKey: ["plan", runId] });
+          queryClient.invalidateQueries({ queryKey: ["approvals", runId] });
         }
         if (status === "APPROVED" || status === "STOPPED" || status === "EXECUTING" || status === "EXECUTED") {
           queryClient.invalidateQueries({ queryKey: ["execution", runId] });
@@ -343,6 +347,8 @@ export function IncidentDetailPage() {
     queryClient.invalidateQueries({ queryKey: ["approvals", runId] });
     queryClient.invalidateQueries({ queryKey: ["execution", runId] });
     queryClient.invalidateQueries({ queryKey: ["report", runId] });
+    queryClient.invalidateQueries({ queryKey: ["runs"] });
+    queryClient.invalidateQueries({ queryKey: ["runs-awaiting-approval"] });
   };
 
   const approveMutation = useMutation({

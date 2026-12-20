@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const STATUS_STYLE: Record<RunStatus, { variant: "default" | "secondary" | "success" | "warning" | "destructive" | "info" | "outline"; pulse?: boolean }> = {
   RUNNING: { variant: "info", pulse: true },
   WAITING_APPROVAL: { variant: "warning", pulse: true },
-  APPROVED: { variant: "secondary" },
+  APPROVED: { variant: "success" },
   EXECUTING: { variant: "info", pulse: true },
   EXECUTED: { variant: "success" },
   STOPPED: { variant: "secondary" },
