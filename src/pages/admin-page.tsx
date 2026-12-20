@@ -246,9 +246,12 @@ function DemoCard() {
   const reset = useMutation({
     mutationFn: () => miscApi.resetDemo({ confirm: true, clear_memory: clearMemory }),
     onSuccess: (result) => {
-      toast.success(
-        `Demo reset in ${fmtNumber(result.duration_ms)} ms — kept ${result.kept.join(", ")}`,
-      );
+      const kept = result.kept
+        .map((k) => k.replace(/_/g, " "))
+        .join(" · ");
+      toast.success(`Demo reset in ${fmtNumber(result.duration_ms)} ms`, {
+        description: `Kept: ${kept}`,
+      });
       setResetOpen(false);
       queryClient.invalidateQueries();
     },

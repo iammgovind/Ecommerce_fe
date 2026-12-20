@@ -2,7 +2,6 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ListFilter } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -87,7 +86,12 @@ function FilterForm({
   return (
     <form
       onSubmit={submit}
-      className="bg-muted/40 flex flex-wrap items-end gap-3 rounded-md border p-3"
+      className="flex flex-wrap items-end gap-3 rounded-xl p-3"
+      style={{
+        background: "linear-gradient(135deg, rgba(245,240,255,0.8), rgba(237,233,254,0.6))",
+        border: "1px solid rgba(168,85,247,0.15)",
+        boxShadow: "0 2px 12px rgba(109,40,217,0.06)",
+      }}
     >
       {children}
     </form>
@@ -103,16 +107,29 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function FilterActions({ onReset }: { onReset: () => void }) {
+function FilterActions({ onApply, onReset }: { onApply: () => void; onReset: () => void }) {
   return (
     <div className="ml-auto flex items-center gap-2">
-      <Button type="submit" size="sm" variant="secondary">
-        <ListFilter />
+      <button
+        type="button"
+        onClick={onApply}
+        className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition-all cursor-pointer"
+        style={{
+          background: "linear-gradient(135deg, #a855f7, #7c3aed)",
+          boxShadow: "0 2px 10px rgba(124,58,237,0.35)",
+        }}
+      >
+        <ListFilter className="size-3" />
         Apply
-      </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={onReset}>
+      </button>
+      <button
+        type="button"
+        onClick={onReset}
+        className="rounded-lg px-3 py-1.5 text-xs font-medium text-purple-600 hover:bg-purple-50 transition-colors cursor-pointer"
+        style={{ border: "1px solid rgba(168,85,247,0.2)" }}
+      >
         Reset
-      </Button>
+      </button>
     </div>
   );
 }
@@ -183,7 +200,7 @@ export function LogsPanel() {
             onChange={(e) => setQ(e.target.value)}
           />
         </Field>
-        <FilterActions onReset={reset} />
+        <FilterActions onApply={apply} onReset={reset} />
       </FilterForm>
 
       {query.isError ? (
@@ -192,16 +209,22 @@ export function LogsPanel() {
         <TableSkeleton columns={6} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-xl"
+            style={{
+              border: "1px solid rgba(168,85,247,0.15)",
+              boxShadow: "0 4px 24px rgba(109,40,217,0.08)",
+              background: "rgba(255,255,255,0.7)",
+              backdropFilter: "blur(8px)",
+            }}>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Timestamp</TableHead>
-                  <TableHead>Service</TableHead>
-                  <TableHead>Level</TableHead>
-                  <TableHead>Message</TableHead>
-                  <TableHead>Trace</TableHead>
-                  <TableHead>Payment</TableHead>
+                <TableRow style={{ borderBottom: "1px solid rgba(168,85,247,0.1)" }}>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Timestamp</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Service</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Level</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Message</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Trace</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Payment</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -325,7 +348,7 @@ export function PaymentsPanel() {
             onChange={(e) => setPaymentId(e.target.value)}
           />
         </Field>
-        <FilterActions onReset={reset} />
+        <FilterActions onApply={apply} onReset={reset} />
       </FilterForm>
 
       {query.isError ? (
@@ -334,17 +357,23 @@ export function PaymentsPanel() {
         <TableSkeleton columns={7} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-xl"
+            style={{
+              border: "1px solid rgba(168,85,247,0.15)",
+              boxShadow: "0 4px 24px rgba(109,40,217,0.08)",
+              background: "rgba(255,255,255,0.7)",
+              backdropFilter: "blur(8px)",
+            }}>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Payment</TableHead>
-                  <TableHead>Cart</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead>Method</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
+                <TableRow style={{ borderBottom: "1px solid rgba(168,85,247,0.1)" }}>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Payment</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Cart</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Customer</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider text-right">Amount</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Method</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Status</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Created</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -495,7 +524,7 @@ export function OrdersPanel() {
             </SelectContent>
           </Select>
         </Field>
-        <FilterActions onReset={reset} />
+        <FilterActions onApply={apply} onReset={reset} />
       </FilterForm>
 
       {query.isError ? (
@@ -504,17 +533,23 @@ export function OrdersPanel() {
         <TableSkeleton columns={7} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-xl"
+            style={{
+              border: "1px solid rgba(168,85,247,0.15)",
+              boxShadow: "0 4px 24px rgba(109,40,217,0.08)",
+              background: "rgba(255,255,255,0.7)",
+              backdropFilter: "blur(8px)",
+            }}>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Order</TableHead>
-                  <TableHead>Payment</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Source</TableHead>
-                  <TableHead>Created</TableHead>
+                <TableRow style={{ borderBottom: "1px solid rgba(168,85,247,0.1)" }}>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Order</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Payment</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Customer</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider text-right">Total</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Status</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Source</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Created</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -663,7 +698,7 @@ export function EventsPanel() {
             </SelectContent>
           </Select>
         </Field>
-        <FilterActions onReset={reset} />
+        <FilterActions onApply={apply} onReset={reset} />
       </FilterForm>
 
       {query.data?.status_counts ? (
@@ -682,17 +717,23 @@ export function EventsPanel() {
         <TableSkeleton columns={7} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-xl"
+            style={{
+              border: "1px solid rgba(168,85,247,0.15)",
+              boxShadow: "0 4px 24px rgba(109,40,217,0.08)",
+              background: "rgba(255,255,255,0.7)",
+              backdropFilter: "blur(8px)",
+            }}>
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Topic</TableHead>
-                  <TableHead>Payment</TableHead>
-                  <TableHead>Schema</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Attempts</TableHead>
-                  <TableHead>Published</TableHead>
+                <TableRow style={{ borderBottom: "1px solid rgba(168,85,247,0.1)" }}>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Event</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Topic</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Payment</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Schema</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Status</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider text-right">Attempts</TableHead>
+                  <TableHead className="text-purple-700/70 font-semibold text-[11px] uppercase tracking-wider">Published</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

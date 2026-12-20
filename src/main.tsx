@@ -27,9 +27,19 @@ createRoot(document.getElementById("root")!).render(
             <App />
             <Toaster
               position="top-right"
-              theme="light"
-              richColors
               closeButton
+              toastOptions={{
+                style: {
+                  background: "linear-gradient(135deg, #f5f0ff 0%, #ede9fe 100%)",
+                  border: "1px solid rgba(168,85,247,0.25)",
+                  boxShadow: "0 8px 32px rgba(109,40,217,0.12)",
+                  color: "#1a0f3c",
+                },
+                classNames: {
+                  title: "font-semibold text-sm",
+                  description: "text-xs opacity-60",
+                },
+              }}
             />
           </BrowserRouter>
         </AuthProvider>
