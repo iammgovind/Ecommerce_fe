@@ -59,8 +59,19 @@ export function LoginPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
-      toast.success("Signed in");
+      const u = await login(email.trim(), password);
+      toast.success(`✓  Welcome back, ${u.role.charAt(0) + u.role.slice(1).toLowerCase()}!`, {
+        icon: null,
+        classNames: {
+          title: "font-semibold text-sm text-white",
+        },
+        style: {
+          background: "linear-gradient(135deg, #16a34a 0%, #15803d 100%)",
+          border: "1px solid rgba(22,163,74,0.5)",
+          boxShadow: "0 8px 32px rgba(22,163,74,0.35)",
+          color: "#fff",
+        },
+      });
       navigate(from, { replace: true });
     } catch (err) {
       toast.error(errorMessage(err));
